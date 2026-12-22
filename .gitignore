@@ -17,6 +17,7 @@ jds/*
 
 # User config
 config/profile.yml
+config/candidate-facts.md
 portals.yml
 cv.md
 article-digest.md

@@ -228,8 +228,9 @@ async function main() {
     throw new Error('Usage: npm run cover-letter -- <letter.md> --company="Acme" --role="Support Lead" [--to="Name"] [--format=letter|a4]');
   }
 
+  const body = await readFile(resolve(positionals[0]), 'utf-8');
   const { pdfPath, txtPath } = await buildCoverLetter({
-    body: await readFile(resolve(positionals[0]), 'utf-8'),
+    body,
     company: values.company,
     role: values.role,
     to: values.to,
@@ -240,6 +241,7 @@ async function main() {
   console.log(`✅ PDF, for upload fields:    ${pdfPath}`);
   console.log(`✅ Text, for paste-in boxes:  ${txtPath}`);
   console.log('✅ Read back from the PDF: every word matches, 1 page');
+  console.log(`   Body length: ${body.trim().split(/\s+/).length} words`);
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
