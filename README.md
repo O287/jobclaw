@@ -231,6 +231,7 @@ npm run jobs                # what was sent, and what needs you
 | `jobs/apply.mjs` | Fills in applications. Sends only with `--submit` | `npm run apply` |
 | `jobs/list.mjs` | Status of every job, and the manual list | `npm run jobs` |
 | `generate-pdf.mjs` | Core HTML→PDF renderer (Playwright) | `npm run pdf` |
+| `generate-cover-letter-pdf.mjs` | Cover letter → PDF + plain text, read back to confirm hiring systems can parse it | `npm run cover-letter` |
 | `verify-pipeline.mjs` | Pipeline health check | `npm run verify` |
 | `merge-tracker.mjs` | Merge batch tracker additions | `npm run merge` |
 | `normalize-statuses.mjs` | Normalize application statuses | `npm run normalize` |
