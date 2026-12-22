@@ -8,6 +8,7 @@
  *   npm run apply -- --show            show the browser window
  */
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'fs';
+import { basename } from 'path';
 import { fileURLToPath } from 'url';
 import { chromium } from 'playwright';
 import { fromRoot, loadProfile, loadSettings } from './lib/config.mjs';
@@ -18,6 +19,13 @@ import { byRank, findJob, loadJobs, saveJobs } from './lib/store.mjs';
 
 const HOSTS = /(^|\.)(greenhouse\.io|ashbyhq\.com|lever\.co)$/;
 const onKnownSite = url => { try { const u = new URL(url); return u.protocol === 'https:' && HOSTS.test(u.hostname); } catch { return false; } };
+
+/** Whether the form still holds the resume. Greenhouse shows the file name once its upload worked. */
+async function uploaded(page, job) {
+  return page.waitForFunction(({ name, mustShow }) => document.body.innerText.includes(name)
+    || (!mustShow && [...document.querySelectorAll('input[type="file"]')].some(i => [...i.files].some(f => f.name === name))),
+  { name: basename(job.resume), mustShow: job.ats === 'greenhouse' }, { timeout: 20000 }).then(() => true, () => false);
+}
 
 /**
  * Handles one job. beforeSend is called right before the Submit button is
@@ -50,6 +58,8 @@ export async function applyTo(page, job, { me, settings, submit, beforeSend = ()
     letterPdf: job.letterPdf && fromRoot(job.letterPdf),
     letterText: job.letterTxt ? readFileSync(fromRoot(job.letterTxt), 'utf8') : '',
   });
+  // A practice run blocks uploads, so this can only be checked for real.
+  if (submit && !(await uploaded(page, job))) reasons.push('the site did not accept the resume file');
   const button = await submitButton(page);
   if (!button) reasons.push('no submit button found');
   const late = await blocker(page);

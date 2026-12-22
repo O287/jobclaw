@@ -86,3 +86,5 @@ export const countryKey = name => {
 };
 export const hasWord = (text, phrase) => word(phrase).test(text);
 export const isWorldwide = t => /\b(anywhere|worldwide|global(ly)?|international)\b/i.test(t);
+/** "GA" becomes "Georgia". Anything else is returned as it is. */
+export const stateName = s => US_STATES[s.toUpperCase()] || s;

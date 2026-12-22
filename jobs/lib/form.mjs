@@ -1,5 +1,5 @@
 import { has } from './filters.mjs';
-import { countriesIn, countryKey } from './places.mjs';
+import { countriesIn, countryKey, stateName } from './places.mjs';
 
 /*
  * Fills an application form from the person's own details and saved answers.
@@ -142,7 +142,7 @@ async function fillCombo(page, field, answer) {
   const labels = await list.allInnerTexts();
   let i;
   if (city) {
-    const parts = answer.value.split(',').slice(1).map(same).filter(Boolean);
+    const parts = answer.value.split(',').slice(1).map(p => same(stateName(p.trim()))).filter(Boolean);
     const near = labels.map((l, n) => [same(l), n]).filter(([l]) => l.startsWith(same(city)));
     const exact = near.filter(([l]) => parts.every(p => l.includes(p)));
     i = (exact[0] || (near.length === 1 ? near[0] : []))[1];
@@ -168,16 +168,19 @@ async function fillField(page, field, answer) {
   return true;
 }
 
+/** A page that is still loading can wipe what was typed, so a filled box has to be looked at again. */
+const cleared = f => (f.kind === 'text' || f.kind === 'select') && !f.filled;
+
 /** Fills the form. Returns the reasons a person is needed, which is empty when it is ready to send. */
 export async function fillForm(page, { me, settings, job, resume, letterPdf, letterText }) {
-  const done = new Set(), problems = new Map();
+  const done = new Set(), traps = new Set(), problems = new Map();
   let resumeIn = false, letterIn = false;
   // Answers can reveal more questions, so read the form again until nothing new appears.
   for (let round = 0; round < 4; round++) {
     let acted = false;
     for (const f of await page.evaluate(readFields)) {
-      if (done.has(f.key)) continue;
-      if (/leave (this )?(field )?(blank|empty)/i.test(f.label)) { done.add(f.key); continue; } // a trap for bots, as the label says
+      if (done.has(f.key) && !cleared(f)) continue;
+      if (/leave (this )?(field )?(blank|empty)/i.test(f.label)) { done.add(f.key); traps.add(f.key); continue; } // a trap for bots, as the label says
       const about = `${f.label} ${f.name} ${f.id}`;
       const isLetter = /cover[\s_-]?letter/i.test(about);
       let ok = false;
@@ -207,7 +210,7 @@ export async function fillForm(page, { me, settings, job, resume, letterPdf, let
   }
   const reasons = [];
   if (!resumeIn) reasons.push('no place found to attach the resume');
-  const open = (await page.evaluate(readFields)).filter(f => !done.has(f.key) && (problems.has(f.key) || (f.required && !f.filled)));
+  const open = (await page.evaluate(readFields)).filter(f => !traps.has(f.key) && (!done.has(f.key) || cleared(f)) && (problems.has(f.key) || (f.required && !f.filled)));
   if (open.length) reasons.push(`needs your answer: ${open.map(f => problems.get(f.key) || `"${tidy(f.label || f.name).slice(0, 90)}"`).join(', ')}`);
   return { reasons, letterIn };
 }

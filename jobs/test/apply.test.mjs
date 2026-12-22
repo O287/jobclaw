@@ -33,6 +33,12 @@ const pages = {
   '/captcha': base('<iframe src="/x?https://hcaptcha.com/captcha" width="300" height="80"></iframe>'),
   '/later': base('').replace('action="/sent"', `onsubmit="event.preventDefault();document.body.insertAdjacentHTML('beforeend','<iframe src=&quot;/x?https://hcaptcha.com/&quot; width=300 height=300></iframe>')"`),
   '/salary': base('<label for="sal">What is your current salary?</label><input id="sal" name="sal">'),
+  '/wiped': base('<script>setTimeout(()=>{first_name.value=""},1000)</script>'),
+  '/wiping': base('<script>setInterval(()=>{first_name.value=""},50)</script>'),
+  '/city': base(`<div class="field"><label id="ll">Location (City)*</label>
+    <div class="select__control"><input role="combobox" id="candidate-location" aria-labelledby="ll" aria-required="true" oninput="setTimeout(()=>{c.hidden=false},900)"></div>
+    <div id="c" hidden><div role="option" onclick="put('NY')">Denver, New York, United States</div><div role="option" onclick="put('CO')">Denver, Colorado, United States</div></div></div>
+    <input type="hidden" name="city" id="city"><script>function put(v){city.value=v;c.hidden=true}</script>`),
   '/silent': base('').replace('action="/sent"', 'onsubmit="event.preventDefault()"'),
   '/login': '<input type="email"><input type="password">',
   '/gone': '<p>This job is no longer available.</p>',
@@ -110,6 +116,20 @@ test('anything needing a person is held and not sent', async () => {
   }
   assert.match((await run('/later', true)).reason, /CAPTCHA/);
   assert.equal((await run('/gone', true)).status, 'closed');
+});
+
+test('a box the page empties is filled again, or the job is held', async () => {
+  assert.equal((await run('/wiped', true)).status, 'submitted');
+  assert.match(posts.find(p => p.url === '/sent').body, /name="first"\r\n\r\nAnn/);
+  const r = await run('/wiping', true);
+  assert.equal(r.status, 'manual');
+  assert.match(r.reason, /First Name/);
+  assert.equal(posts.filter(p => p.url === '/sent').length, 0);
+});
+
+test('picks the city in the right state', async () => {
+  await run('/city', true);
+  assert.match(posts.find(p => p.url === '/sent').body, /name="city"\r\n\r\nCO/);
 });
 
 test('an unconfirmed send is never reported as sent', async () => {
