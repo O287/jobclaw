@@ -209,18 +209,15 @@ claude
 # Then: "Scrape jobs and auto-apply to everything that matches my profile"
 ```
 
-### Manual Operation (without Claude Code)
+### Search and apply with your own resumes
+
+Filters for location, salary and what never to apply to, a fit check, and a list of the jobs that need you. See [docs/JOB-SEARCH.md](docs/JOB-SEARCH.md).
 
 ```bash
-# Scrape jobs from all boards
-node scrape-jobs-v3.mjs
-# Output: /tmp/wave6-jobs.json
-
-# Run the auto-apply blitz
-WAVE_NAME=wave6 JOBS_PATH=/tmp/wave6-jobs.json node mega-blitz-v4.mjs
-
-# Check blocklist
-node -e "console.log(JSON.parse(require('fs').readFileSync('/tmp/applied-companies.json','utf8')).length)"
+npm run scrape              # find jobs and apply your filters
+npm run apply               # practice run, sends nothing
+npm run apply -- --submit   # send the applications
+npm run jobs                # what was sent, and what needs you
 ```
 
 ---
@@ -229,8 +226,10 @@ node -e "console.log(JSON.parse(require('fs').readFileSync('/tmp/applied-compani
 
 | Script | Purpose | Command |
 |--------|---------|---------|
-| `scrape-jobs-v3.mjs` | Smart scraper: 600+ boards, 1-per-company, role scoring, blocklist | `npm run scrape` |
-| `mega-blitz-v4.mjs` | Auto-apply engine: Playwright ATS form-filling (v4 with crash recovery) | `npm run blitz` |
+| `jobs/find.mjs` | Finds jobs and applies your filters | `npm run scrape` |
+| `jobs/screen.mjs` | Fit check before applying | `npm run screen` |
+| `jobs/apply.mjs` | Fills in applications. Sends only with `--submit` | `npm run apply` |
+| `jobs/list.mjs` | Status of every job, and the manual list | `npm run jobs` |
 | `generate-pdf.mjs` | Core HTML→PDF renderer (Playwright) | `npm run pdf` |
 | `verify-pipeline.mjs` | Pipeline health check | `npm run verify` |
 | `merge-tracker.mjs` | Merge batch tracker additions | `npm run merge` |

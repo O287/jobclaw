@@ -1,0 +1,78 @@
+# Job search settings.
+# Copy to config/search.yml (git ignores that copy) and edit it there.
+# Your name, email, phone and links come from config/profile.yml.
+
+titles:
+  # A job is kept only if its title contains one of these phrases.
+  want:
+    - "REPLACE ME"            # for example "customer success manager"
+  # A job is dropped if its title contains one of these.
+  avoid:
+    - "intern"
+
+location:
+  # Which kinds of work to accept: remote, hybrid, onsite.
+  accept: [remote]
+  # Where you can legally work. Remote jobs limited to other places are dropped.
+  # Use country names. US states are understood when "United States" is listed.
+  countries: ["United States"]
+  # Hybrid and onsite jobs must be in one of these. Not used for remote jobs.
+  cities: []
+  # Jobs that do not say whether they are remote: true keeps them, false drops them.
+  keep_unclear: false
+
+salary:
+  currency: USD
+  # Yearly. Hourly pay is converted at 2,080 hours a year.
+  # A job is kept if the top of its range reaches your minimum.
+  minimum: 0
+  # Optional. Drops jobs whose lowest pay is above this. 0 means no maximum.
+  maximum: 0
+  # Many jobs list no pay. true keeps them and marks the pay as not listed.
+  keep_unlisted: true
+
+never_apply:
+  # Exact company names.
+  companies: []
+  # Words that rule a job out wherever they appear in the title or description.
+  # Choose carefully: one passing mention is enough to drop the job.
+  words: []
+  # Described in plain words. Claude checks these during the fit check.
+  industries: []
+  # full-time, part-time, contract, temporary, internship
+  employment_types: [internship]
+
+# Words from your background. Used for free to rank jobs before Claude reads any.
+skills: []
+
+# Your existing resumes. They are only ever read and uploaded, never changed.
+# The first resume whose "use_for" words match the title is suggested.
+resumes:
+  - file: "resumes/REPLACE-ME.pdf"
+    use_for: []
+
+screening:
+  # How many of the best-ranked jobs Claude reads in one go. This caps token use.
+  jobs_per_run: 20
+  # 0 to 100. Only jobs at or above this fit score move on to a cover letter.
+  minimum_fit: 70
+  max_per_company: 1
+  # Ignore postings older than this many days. 0 means no limit.
+  max_age_days: 45
+
+applying:
+  # The most applications one run may send.
+  max_per_run: 10
+  require_cover_letter: true
+
+# Your own answers to common form questions. "asks" is matched against the
+# question text. A required question with no answer here is never guessed. The job
+# goes on your manual list instead. Legal questions belong here only if you
+# are sure the answer is true for every job.
+answers: []
+#  - asks: "authorized to work"
+#    answer: "Yes"
+#  - asks: "require sponsorship"
+#    answer: "No"
+#  - asks: "how did you hear"
+#    answer: "Company website"

@@ -10,8 +10,13 @@
     "pdf": "node generate-pdf.mjs",
     "cv": "node generate-cv-pdf.mjs",
     "cover-letter": "node generate-cover-letter-pdf.mjs",
-    "scrape": "node scrape-jobs-v3.mjs",
-    "blitz": "node mega-blitz-v3.mjs",
+    "scrape": "node jobs/find.mjs",
+    "screen": "node jobs/screen.mjs",
+    "letter": "node jobs/letter.mjs",
+    "apply": "node jobs/apply.mjs",
+    "blitz": "node jobs/apply.mjs",
+    "jobs": "node jobs/list.mjs",
+    "test:jobs": "node --test jobs/test/*.test.mjs",
     "sync-check": "node cv-sync-check.mjs"
   },
   "keywords": [
@@ -32,6 +37,7 @@
   "license": "MIT",
   "dependencies": {
     "nodemailer": "^8.0.7",
-    "playwright": "^1.58.1"
+    "playwright": "^1.58.1",
+    "yaml": "^2.9.1"
   }
 }

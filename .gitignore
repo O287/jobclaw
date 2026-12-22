@@ -71,3 +71,10 @@ generate-josh-pdfs.mjs
 blitz-josh.mjs
 scrape-josh-mega.mjs
 .env*.local
+
+# Job search: personal settings, resumes and application records.
+# This fork is public, so none of these may be committed.
+config/search.yml
+resumes/
+data/*
+!data/.gitkeep

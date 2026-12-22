@@ -25,8 +25,11 @@ AI-powered job search agent built on Claude Code: pipeline tracking, offer evalu
 | `generate-pdf.mjs` | Core HTML→PDF via Playwright |
 | `generate-cv-pdf.mjs` | CV markdown→PDF pipeline |
 | `generate-cover-letter-pdf.mjs` | Cover letter→PDF with signature |
-| `scrape-jobs-v3.mjs` | Smart job scraper (1-per-company, role scoring, blocklist) |
-| `mega-blitz-v3.mjs` | Auto-apply engine (Greenhouse/Ashby/Lever ATS) |
+| `config/search.yml` | Job filters: titles, location, salary, never apply, resumes, saved answers |
+| `jobs/find.mjs` | Job search with the free filters (`npm run scrape`) |
+| `jobs/screen.mjs` | Fit check: prints shortened jobs, saves scores (`npm run screen`) |
+| `jobs/apply.mjs` | Form filling for Greenhouse/Ashby/Lever. Sends only with `--submit` (`npm run apply`) |
+| `jobs/list.mjs` | Status of every job, and the manual list (`npm run jobs`) |
 | `article-digest.md` | Compact proof points from portfolio (optional) |
 | `interview-prep/story-bank.md` | Accumulated STAR+R stories across evaluations |
 | `reports/` | Evaluation reports (format: `{###}-{company-slug}-{YYYY-MM-DD}.md`) |
@@ -39,7 +42,9 @@ AI-powered job search agent built on Claude Code: pipeline tracking, offer evalu
 2. Does `config/profile.yml` exist (not just profile.example.yml)?
 3. Does `portals.yml` exist (not just templates/portals.example.yml)?
 
-**If ANY of these is missing, enter onboarding mode.** Do NOT proceed with evaluations, scans, or any other mode until the basics are in place. Guide the user step by step:
+**Exception: finding and applying to jobs with existing resumes.** That path (`modes/screen.md`) needs only `config/search.yml`, `config/profile.yml` and at least one file in `resumes/`. Do not ask for `cv.md` or `portals.yml`, and never rewrite a resume. If a file is missing, set it up as `docs/JOB-SEARCH.md` describes.
+
+**Otherwise, if ANY of these is missing, enter onboarding mode.** Do NOT proceed with evaluations, scans, or any other mode until the basics are in place. Guide the user step by step:
 
 #### Step 1: CV (required)
 If `cv.md` is missing, ask:
@@ -122,6 +127,7 @@ This system is designed to be customized by YOU (Claude). When the user asks you
 | Asks about application status | `tracker` |
 | Fills out application form | `apply` |
 | Searches for new offers | `scan` |
+| Wants to find, screen and apply to jobs with existing resumes | `screen` |
 | Processes pending URLs | `pipeline` |
 | Batch processes offers | `batch` |
 
