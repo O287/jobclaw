@@ -232,6 +232,7 @@ node -e "console.log(JSON.parse(require('fs').readFileSync('/tmp/applied-compani
 | `scrape-jobs-v3.mjs` | Smart scraper: 600+ boards, 1-per-company, role scoring, blocklist | `npm run scrape` |
 | `mega-blitz-v4.mjs` | Auto-apply engine: Playwright ATS form-filling (v4 with crash recovery) | `npm run blitz` |
 | `generate-pdf.mjs` | Core HTML→PDF renderer (Playwright) | `npm run pdf` |
+| `generate-cover-letter-pdf.mjs` | Cover letter → PDF + plain text, read back to confirm hiring systems can parse it | `npm run cover-letter` |
 | `verify-pipeline.mjs` | Pipeline health check | `npm run verify` |
 | `merge-tracker.mjs` | Merge batch tracker additions | `npm run merge` |
 | `normalize-statuses.mjs` | Normalize application statuses | `npm run normalize` |

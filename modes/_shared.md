@@ -140,7 +140,7 @@ Always mention relevant live sites in applications — they are the strongest pr
 
 ### ALWAYS
 
-0. **Cover letter:** If the form has an option to attach or write a cover letter, ALWAYS include one. Generate PDF with the same visual design as the CV. Content: JD quotes mapped to proof points, links to relevant case studies. 1 page max.
+0. **Cover letter:** If the form has an option to attach or write a cover letter, ALWAYS include one. Follow `modes/cover-letter.md`.
 1. Read cv.md and article-digest.md (if exists) before evaluating any offer
 1b. **First evaluation of each session:** Run `node cv-sync-check.mjs` with Bash. If it reports warnings, notify the candidate before continuing
 2. Detect the role archetype and adapt framing

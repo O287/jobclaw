@@ -20,13 +20,13 @@ config/profile.yml
 portals.yml
 cv.md
 article-digest.md
+resumes/
 
 # Auto-apply scripts with personal data (use examples/ for templates)
 /mega-blitz*.mjs
 /scrape-jobs*.mjs
 /auto-apply*.mjs
 /generate-cv-pdf.mjs
-/generate-cover-letter-pdf.mjs
 
 # Generated
 .resolved-prompt-*

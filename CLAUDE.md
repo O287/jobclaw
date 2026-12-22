@@ -24,7 +24,7 @@ AI-powered job search agent built on Claude Code: pipeline tracking, offer evalu
 | `templates/cover-letter-template.html` | HTML template for cover letters |
 | `generate-pdf.mjs` | Core HTML→PDF via Playwright |
 | `generate-cv-pdf.mjs` | CV markdown→PDF pipeline |
-| `generate-cover-letter-pdf.mjs` | Cover letter→PDF with signature |
+| `generate-cover-letter-pdf.mjs` | Cover letter text→PDF + plain text, checked to read back correctly |
 | `scrape-jobs-v3.mjs` | Smart job scraper (1-per-company, role scoring, blocklist) |
 | `mega-blitz-v3.mjs` | Auto-apply engine (Greenhouse/Ashby/Lever ATS) |
 | `article-digest.md` | Compact proof points from portfolio (optional) |
@@ -117,6 +117,7 @@ This system is designed to be customized by YOU (Claude). When the user asks you
 | Wants LinkedIn outreach | `contacto` |
 | Asks for company research | `deep` |
 | Wants to generate CV/PDF | `pdf` |
+| Wants a cover letter | `cover-letter` |
 | Evaluates a course/cert | `training` |
 | Evaluates portfolio project | `project` |
 | Asks about application status | `tracker` |
