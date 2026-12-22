@@ -27,6 +27,7 @@ AI-powered job search agent built on Claude Code: pipeline tracking, offer evalu
 | `generate-cover-letter-pdf.mjs` | Cover letter text→PDF + plain text, checked to read back correctly |
 | `config/search.yml` | Job filters: titles, location, salary, never apply, resumes, saved answers |
 | `jobs/find.mjs` | Job search with the free filters (`npm run scrape`) |
+| `jobs/schools.json` | College and university job sites the search reads |
 | `jobs/screen.mjs` | Fit check: prints shortened jobs, saves scores (`npm run screen`) |
 | `jobs/apply.mjs` | Form filling for Greenhouse/Ashby/Lever. Sends only with `--submit` (`npm run apply`) |
 | `jobs/list.mjs` | Status of every job, and the manual list (`npm run jobs`) |

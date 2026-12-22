@@ -1,0 +1,32 @@
+{
+  "comment": "Change georgiaSearchWords for other kinds of work. That site's search is loose, so words that only the right postings use work better than job titles.",
+  "georgiaSearchWords": ["Intune", "Entra", "Azure", "Active Directory", "Microsoft 365", "Office 365", "PowerShell", "Windows Server", "endpoint", "SCCM"],
+  "georgia": {
+    "comment": "Georgia's public universities and colleges, on one shared site. The numbers are each school's id there. The University of Georgia has its own site, listed under peopleadmin.",
+    "Abraham Baldwin": "57000", "Albany State": "22000", "Atlanta Metro": "61000", "Atl Metropolitan": "61000",
+    "Augusta University": "12000", "Board of Regents": "98000", "Clayton State": "28000", "Coastal Georgia": "63000",
+    "Columbus State": "30000", "Dalton State": "69000", "East Georgia": "72000", "East GA": "72000",
+    "Fort Valley": "33000", "Georgia College": "36000", "Georgia Gwinnett": "40000", "Georgia Highlands": "73000",
+    "Georgia Institute of Technology": "03000", "Georgia Tech": "03000", "Georgia Southern": "39000",
+    "Southwestern": "42000", "Gordon State": "76000", "Kennesaw": "43000", "Middle GA": "83000", "Middle Georgia": "83000", "Savannah State": "48000",
+    "South Georgia State": "88000", "North Georgia": "53000", "West Georgia": "54000", "Valdosta": "51000"
+  },
+  "peopleadmin": [
+    { "name": "University of Georgia", "host": "www.ugajobsearch.com" },
+    { "name": "University of Utah", "host": "utah.peopleadmin.com" },
+    { "name": "University of North Carolina at Chapel Hill", "host": "unc.peopleadmin.com" }
+  ],
+  "workday": [
+    { "name": "Penn State University", "host": "psu.wd1.myworkdayjobs.com", "site": "PSU_Staff" },
+    { "name": "Ohio State University", "host": "osu.wd1.myworkdayjobs.com", "site": "OSUCareers" },
+    { "name": "University of Arkansas System", "host": "uasys.wd5.myworkdayjobs.com", "site": "UASYS" },
+    { "name": "Texas A&M University System", "host": "tamus.wd1.myworkdayjobs.com", "site": "System-wide_External" },
+    { "name": "University of Texas at Austin", "host": "utaustin.wd1.myworkdayjobs.com", "site": "UTstaff" },
+    { "name": "University of Washington", "host": "uw.wd5.myworkdayjobs.com", "site": "UWHires" },
+    { "name": "University of Nevada, Las Vegas", "host": "nshe.wd1.myworkdayjobs.com", "site": "UNLV-External" },
+    { "name": "Western Governors University", "host": "wgu.wd5.myworkdayjobs.com", "site": "External" }
+  ],
+  "smartrecruiters": [
+    { "name": "University of Notre Dame", "id": "UniversityOfNotreDame" }
+  ]
+}

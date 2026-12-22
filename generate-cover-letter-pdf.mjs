@@ -187,7 +187,7 @@ export async function buildCoverLetter({
   const template = await readFile(join(ROOT, 'templates/cover-letter-template.html'), 'utf-8');
   const html = template.replace(/\{\{(\w+)\}\}/g, (_, key) => values[key]);
 
-  const browser = await chromium.launch();
+  const browser = await chromium.launch({ executablePath: process.env.JOBCLAW_CHROMIUM });
   let pdf;
   try {
     const page = await browser.newPage();

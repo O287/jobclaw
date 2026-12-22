@@ -13,6 +13,11 @@ function onBoard(job) {
  * Returns open, closed or unclear.
  */
 export async function boardState(job, get = getJson) {
+  if (job.apiUrl) {
+    const r = await get(job.apiUrl);
+    if (r.missing) return 'closed';
+    return r.data?.jobPostingInfo?.canApply || r.data?.active === true ? 'open' : r.data?.active === false ? 'closed' : 'unclear';
+  }
   const b = onBoard(job);
   if (!b) return 'unclear';
   // Ashby has no address for one job, so its whole board is read.

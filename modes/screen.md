@@ -4,7 +4,7 @@ The everyday loop. The free steps run first, so tokens are spent only on jobs th
 
 ## 1. Find (no tokens)
 
-Run `npm run scrape`. It reads the job boards and drops anything that misses the title, location, salary or "never apply" settings in `config/search.yml`. Tell the person the counts. `data/dropped.md` lists what was dropped and why.
+Run `npm run scrape`. It reads the job boards and drops anything that misses the title, location, salary or "never apply" settings in `config/search.yml`. Tell the person the counts. `data/dropped.md` lists what was dropped and why. It also reads the colleges in `jobs/schools.json`. Tell the person which schools could not be read.
 
 ## 2. Fit check (a few tokens per job)
 

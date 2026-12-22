@@ -57,6 +57,8 @@ function locationProblem(job, s) {
   const kind = workKind(job);
   job.workKind = kind;
   if (!kind) {
+    // Schools often leave the work type out, so one close to home is worth a look.
+    if (job.school && s.location.cities.some(c => has(job.location, c))) { job.notes.push('check whether it is hybrid or remote'); return null; }
     if (!s.location.keepUnclear) return 'location: does not say if it is remote';
     job.notes.push('check whether it is remote');
   } else if (!s.location.accept.includes(kind)) return `location: ${kind}`;
@@ -94,7 +96,7 @@ function salaryProblem(job, s) {
     job.notes.push('pay is in another currency');
     return null;
   }
-  if (s.salary.minimum && job.salary.max < s.salary.minimum && s.pensionEmployers.some(p => has(job.company, p))) {
+  if (s.salary.minimum && job.salary.max < s.salary.minimum && (job.school || s.pensionEmployers.some(p => has(job.company, p)))) {
     job.pension = true;
     return null;
   }

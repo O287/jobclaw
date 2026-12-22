@@ -47,6 +47,14 @@ Only forms on Greenhouse, Ashby and Lever can be filled in automatically. Lever 
 - The fit score says how well your resume matches the posting. It cannot predict a reply.
 - The first full search checks a few thousand company boards. Later runs check only the ones that answered.
 
+## Colleges and universities
+
+Each search also reads the schools in `jobs/schools.json`: Georgia's public universities on their shared site, plus schools that post remote jobs. Every match goes to the manual list, because their forms need an account. School jobs under your minimum pay are listed apart, since many schools offer a pension. Check that on the school's own benefits page.
+
+- To add a school, add its name and address to `jobs/schools.json`. For other kinds of work, change `georgiaSearchWords` there.
+- To leave the schools out, run `npm run scrape -- --no-schools`.
+- Schools on Workday often refuse automated reading. The search says so, and you can search those sites by hand.
+
 ## Tests
 
 `npm run test:jobs` uses made-up jobs and local copies of the forms. It never contacts a real site. Set `JOBCLAW_CHROMIUM` to a browser path if Playwright's own browser is not installed.

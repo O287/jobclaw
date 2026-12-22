@@ -92,9 +92,9 @@ export const JOB_BOARDS = {
   },
 };
 
-export async function getJson(url, { ms = 20000 } = {}) {
+export async function getJson(url, { ms = 20000, body } = {}) {
   try {
-    const r = await fetch(url, { signal: AbortSignal.timeout(ms), headers: { 'User-Agent': 'jobclaw/2', Accept: 'application/json' } });
+    const r = await fetch(url, { signal: AbortSignal.timeout(ms), headers: { 'User-Agent': 'jobclaw/2', Accept: 'application/json', ...(body && { 'Content-Type': 'application/json' }) }, ...(body && { method: 'POST', body: JSON.stringify(body) }) });
     if (r.status === 404) return { missing: true };
     if (!r.ok) return { error: `HTTP ${r.status}` };
     return { data: await r.json() };

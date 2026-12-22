@@ -5,11 +5,14 @@
  *   npm run scrape                 check the boards known to be live
  *   npm run scrape -- --refresh    recheck every board in jobs/boards.json
  *   npm run scrape -- --discover   also try several thousand guessed names (slow)
+ *   npm run scrape -- --no-schools leave out the college and university sites
  */
 import { existsSync, readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
+import { chromium } from 'playwright';
 import { fromRoot, loadSettings } from './lib/config.mjs';
 import { companyKey, holdReason, humanStep, pickResume, rank, rejectReason, titleWanted } from './lib/filters.mjs';
+import { schoolJobs } from './lib/schools.mjs';
 import { ATS, JOB_BOARDS, getJson, pool } from './lib/sources.mjs';
 import { loadJobs, saveJobs, writeFileSafe } from './lib/store.mjs';
 
@@ -117,6 +120,21 @@ async function main() {
       else errors[`${name}: ${r.error || 'not found'}`] = 1;
     }
     console.log(`  ${name}: ${n} jobs`);
+  }
+
+  // School problems are reported apart, so they do not make a good board run look like a bad one.
+  const schoolErrors = {};
+  if (!args.has('--no-schools')) {
+    console.log('Checking colleges and universities. This takes a few minutes...');
+    const browser = await chromium.launch({ executablePath: process.env.JOBCLAW_CHROMIUM })
+      .catch(() => { schoolErrors['Georgia public universities: no browser to read them with'] = 1; });
+    try {
+      const jobs = await schoolJobs({ browser, terms: settings.titles.want.slice(0, 5), wanted: t => titleWanted(t, settings), errors: schoolErrors, log: console.log });
+      read += jobs.length;
+      found.push(...jobs);
+      console.log(`  ${jobs.length} school jobs with a title you want`);
+    } finally { await browser?.close(); }
+    if (Object.keys(schoolErrors).length) console.log(`Could not read these schools:\n  ${Object.keys(schoolErrors).join('\n  ')}`);
   }
 
   const failed = Object.values(errors).reduce((a, b) => a + b, 0);
