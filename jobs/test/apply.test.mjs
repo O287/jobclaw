@@ -8,6 +8,7 @@ import { chromium } from 'playwright';
 import { normalizeSettings } from '../lib/config.mjs';
 import { answerFor, isConfirmed, pickOption } from '../lib/form.mjs';
 import { applyTo } from '../apply.mjs';
+import { boardState, pageState } from '../lib/open.mjs';
 
 // Local copies of the three form styles. Nothing here touches a real site.
 const base = extra => `<form method="post" action="/sent" enctype="multipart/form-data">
@@ -31,6 +32,7 @@ const pages = {
   '/consent': base('<label><input type="checkbox" name="ok" required> I agree to the privacy notice</label>'),
   '/captcha': base('<iframe src="/x?https://hcaptcha.com/captcha" width="300" height="80"></iframe>'),
   '/later': base('').replace('action="/sent"', `onsubmit="event.preventDefault();document.body.insertAdjacentHTML('beforeend','<iframe src=&quot;/x?https://hcaptcha.com/&quot; width=300 height=300></iframe>')"`),
+  '/salary': base('<label for="sal">What is your current salary?</label><input id="sal" name="sal">'),
   '/silent': base('').replace('action="/sent"', 'onsubmit="event.preventDefault()"'),
   '/login': '<input type="email"><input type="password">',
   '/gone': '<p>This job is no longer available.</p>',
@@ -58,14 +60,16 @@ after(async () => { await browser?.close(); server?.close(); });
 const me = { firstName: 'Ann', lastName: 'Lee', fullName: 'Ann Lee', email: 'ann@test.invalid', phone: '555', location: 'Denver, CO' };
 const settings = normalizeSettings({
   titles: { want: ['x'] }, location: { accept: ['remote'], countries: ['United States'] },
-  answers: [{ asks: 'authorized to work', answer: true }, { asks: 'require sponsorship', answer: false }],
+  answers: [{ asks: 'authorized to work', answer: true }, { asks: 'require sponsorship', answer: false },
+    { asks: 'desired salary', answer: 95000, for_titles: ['research'], no_higher_than_posting: true }, { asks: 'desired salary', answer: 80000, for_titles: ['coordinator'] }],
+  hold_if_asked: ['current salary'],
 });
-async function run(path, submit = false) {
+async function run(path, submit = false, state = 'open') {
   posts = [];
   const page = await browser.newPage();
   const steps = [];
   const job = { formUrl: origin + path, resume, letterPdf: letter, letterTxt };
-  const r = await applyTo(page, job, { me, settings, submit, allowed: () => true, wait: 2500, beforeSend: () => steps.push(posts.filter(p => p.url === '/sent').length) });
+  const r = await applyTo(page, job, { me, settings, submit, allowed: () => true, stateOf: async () => state, wait: 2500, beforeSend: () => steps.push(posts.filter(p => p.url === '/sent').length) });
   await page.close();
   return { ...r, steps };
 }
@@ -98,7 +102,7 @@ test('answers radio and yes/no button questions', async () => {
 });
 
 test('anything needing a person is held and not sent', async () => {
-  for (const [p, re] of [['/essay', /Why do you want/], ['/consent', /privacy notice/], ['/captcha', /CAPTCHA/], ['/login', /account/]]) {
+  for (const [p, re] of [['/essay', /Why do you want/], ['/consent', /privacy notice/], ['/captcha', /CAPTCHA/], ['/salary', /current salary/], ['/login', /account/]]) {
     const r = await run(p, true);
     assert.equal(r.status, 'manual', p);
     assert.match(r.reason, re);
@@ -111,6 +115,24 @@ test('anything needing a person is held and not sent', async () => {
 test('an unconfirmed send is never reported as sent', async () => {
   const r = await run('/silent', true);
   assert.deepEqual([r.status, r.maybeSent], ['manual', true]);
+});
+
+test('closed and unclear jobs are never applied to', async () => {
+  for (const [state, status] of [['closed', 'closed'], ['unclear', 'manual']]) {
+    const r = await run('/plain', true, state);
+    assert.deepEqual([r.status, r.steps, posts], [status, [], []]);
+  }
+  const at = (board, id, reply) => boardState({ board, id }, async () => reply);
+  assert.equal(await at('greenhouse/acme', 'gh-acme-5', { data: { id: 5 } }), 'open');
+  assert.equal(await at('lever/acme-co', 'lv-acme-co-q', { missing: true }), 'closed');
+  assert.equal(await at('lever/acme', 'lv-acme-q', { error: 'HTTP 500' }), 'unclear');
+  assert.equal(await at('ashby/acme', 'as-acme-q', { data: { jobs: [{ id: 'other' }] } }), 'closed');
+  assert.equal(await at(undefined, 'remoteok-1', {}), 'unclear');
+  const page = over => pageState({ status: 200, text: 'Support Manager. About the job', role: 'Support Manager', applyButton: true, sameJob: true, ...over });
+  assert.equal(page({}), 'open');
+  assert.equal(page({ url: 'https://x.co/jobs?listing_not_found=true', sameJob: false }), 'closed');
+  assert.equal(page({ text: 'This job is no longer available' }), 'closed');
+  for (const o of [{ applyButton: false }, { sameJob: false }, { status: 403 }, { text: 'Search all jobs' }]) assert.equal(page(o), 'unclear');
 });
 
 test('unknown sites are refused', async () => {
@@ -126,6 +148,10 @@ test('answers are not stretched to fit', () => {
   assert.match(ask('Are you authorized to work in Canada?').problem, /another country/);
   assert.match(ask('Are you authorized to work here, or will you require sponsorship?').problem, /disagree/);
   assert.deepEqual(ask('Do you have a disability?'), {});
+  const pay = (role, salary) => answerFor({ kind: 'text', label: 'Desired salary' }, me, settings, { role, salary });
+  assert.deepEqual([pay('Research Analyst').value, pay('Office Coordinator').value], ['95000', '80000']);
+  assert.equal(pay('Research Analyst', { min: 1, max: 90000, currency: 'USD' }).value, '90000');
+  assert.match(pay('Research Coordinator').problem, /disagree/);
   assert.equal(pickOption([{ label: 'No' }, { label: 'Not sure' }], 'No').label, 'No');
   assert.equal(pickOption([{ label: 'Yes, now' }, { label: 'Yes, later' }], 'Yes'), null);
   assert.equal(isConfirmed('Submit your application. Thank you for your interest.'), false);

@@ -18,6 +18,10 @@ location:
   countries: ["United States"]
   # Hybrid and onsite jobs must be in one of these. Not used for remote jobs.
   cities: []
+  # Vague places, such as "metro Denver". Hybrid jobs there go on your manual list.
+  check_places: []
+  # Most office days a week for a hybrid job.
+  max_office_days: 5
   # Jobs that do not say whether they are remote: true keeps them, false drops them.
   keep_unclear: false
 
@@ -28,11 +32,13 @@ salary:
   minimum: 0
   # Optional. Drops jobs whose lowest pay is above this. 0 means no maximum.
   maximum: 0
+  # Optional. Jobs paying closer to this are ranked higher.
+  goal: 0
   # Many jobs list no pay. true keeps them and marks the pay as not listed.
   keep_unlisted: true
 
 never_apply:
-  # Exact company names.
+  # Company names. "Acme" also covers "Acme Federal" and "Acme, Inc."
   companies: []
   # Words that rule a job out wherever they appear in the title or description.
   # Choose carefully: one passing mention is enough to drop the job.
@@ -42,6 +48,14 @@ never_apply:
   # full-time, part-time, contract, temporary, internship
   employment_types: [internship]
 
+# Companies you want to apply to yourself. Matches go on your manual list.
+apply_myself:
+  companies: []
+
+# Employers worth seeing even below your minimum pay, because they may offer a
+# pension. Listed separately, never applied to. For example "university".
+pension_employers: []
+
 # Words from your background. Used for free to rank jobs before Claude reads any.
 skills: []
 
@@ -50,6 +64,8 @@ skills: []
 resumes:
   - file: "resumes/REPLACE-ME.pdf"
     use_for: []
+    # Optional. Suggests this resume first if the posting mentions one of these.
+    use_if_posting_mentions: []
 
 screening:
   # How many of the best-ranked jobs Claude reads in one go. This caps token use.
@@ -57,6 +73,10 @@ screening:
   # 0 to 100. Only jobs at or above this fit score move on to a cover letter.
   minimum_fit: 70
   max_per_company: 1
+  # Drops postings where every mention of experience is above this. 0 means no limit.
+  max_years_required: 0
+  # Extra rules in plain words, which Claude follows when scoring fit.
+  rules: []
   # Ignore postings older than this many days. 0 means no limit.
   max_age_days: 45
 
@@ -76,3 +96,12 @@ answers: []
 #    answer: "No"
 #  - asks: "how did you hear"
 #    answer: "Company website"
+#  - asks: "desired salary"
+#    answer: "80000"
+#    for_titles: ["administrator"]   # optional, only for these job titles
+#    no_higher_than_posting: true    # optional, uses the posting's top pay if that is lower
+
+# Any form that asks one of these goes on your manual list, even if the
+# question is optional.
+hold_if_asked: []
+#  - "current salary"

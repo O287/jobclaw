@@ -11,6 +11,7 @@
 import { existsSync, readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { fromRoot, loadSettings } from './lib/config.mjs';
+import { holdReason } from './lib/filters.mjs';
 import { brief } from './lib/brief.mjs';
 import { byRank, findJob, loadJobs, saveJobs, writeFileSafe } from './lib/store.mjs';
 
@@ -30,7 +31,7 @@ export function applyScores(jobs, scores, settings) {
   for (const [job, x, resume] of checked) {
     Object.assign(job, { fit: Math.round(x.fit), fitReason: String(x.reason), resume });
     if (job.fit < settings.screening.minimumFit) { job.status = 'weak'; continue; }
-    const hold = x.hold || job.human || (!job.formUrl && 'apply through the company site');
+    const hold = x.hold || holdReason(job, settings);
     job.status = hold ? 'manual' : 'strong';
     if (hold) job.reason = hold;
   }
@@ -60,6 +61,7 @@ function main() {
   console.log(`${next.length} of ${waiting.length} waiting jobs. Score each one as modes/screen.md describes.`);
   console.log(`Resumes: ${settings.resumes.map(r => r.file + (existsSync(fromRoot(r.file)) ? '' : ' (file not found)')).join(', ') || 'none listed'}`);
   if (settings.never.industries.length) console.log(`Never apply to these industries: ${settings.never.industries.join('; ')}`);
+  for (const r of settings.screening.rules) console.log(`Rule: ${r}`);
   for (const j of next) {
     console.log(`\n=== ${j.id}\n${j.role} at ${j.company} | ${j.workKind || 'work type not stated'} | ${j.location || 'no location'} | pay ${j.pay}${j.resume ? ` | ${j.resume}` : ''}`);
     if (j.notes?.length) console.log(`Check: ${j.notes.join('; ')}`);

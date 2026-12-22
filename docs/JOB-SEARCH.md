@@ -12,6 +12,8 @@ mkdir -p resumes                                    # put your existing resumes 
 
 Fill in both files. Git ignores them, along with `resumes/` and `data/`, so they stay on your computer.
 
+To keep your files outside the repository, set `JOBCLAW_HOME` to another folder that has `config/` and `resumes/` in it. If your network needs a proxy, also set `NODE_USE_ENV_PROXY=1`.
+
 ## Each time
 
 | Step | Command | Uses AI |
@@ -21,9 +23,12 @@ Fill in both files. Git ignores them, along with `resumes/` and `data/`, so they
 | Write a cover letter for strong matches | ask Claude | Yes |
 | Practice run that sends nothing | `npm run apply` | No |
 | Send the applications | `npm run apply -- --submit` | No |
+| Remove jobs that have closed | `npm run check` | No |
 | See what needs you | `npm run jobs` | No |
 
 `data/manual-list.md` holds the jobs to apply to yourself, with a link and the reason. `data/dropped.md` shows what your filters removed.
+
+Every search also removes saved jobs that a company has taken down, and each job is checked again right before its form is opened. Closed jobs are dropped. If it cannot tell, the job goes on your manual list.
 
 ## When a job goes on the manual list
 

@@ -31,7 +31,8 @@ for (const c of ['Argentina', 'Austria', 'Belgium', 'Bulgaria', 'Chile', 'Colomb
   'Czech Republic', 'Czechia', 'Denmark', 'Egypt', 'Estonia', 'Finland', 'Greece', 'Hungary', 'Indonesia', 'Kenya',
   'Latvia', 'Lithuania', 'Luxembourg', 'Malaysia', 'New Zealand', 'Nigeria', 'Norway', 'Pakistan', 'Peru', 'Philippines',
   'Romania', 'Saudi Arabia', 'Serbia', 'Slovakia', 'Slovenia', 'South Africa', 'Taiwan', 'Thailand', 'Turkey', 'Ukraine',
-  'Uruguay', 'Vietnam']) ALIASES[c.toLowerCase()] = [c];
+  'Uruguay', 'Vietnam', 'Sri Lanka', 'Bangladesh', 'Nepal', 'Ghana', 'Morocco', 'Venezuela', 'Ecuador', 'Bolivia', 'Paraguay',
+  'Guatemala', 'Panama', 'Dominican Republic', 'Jamaica', 'Iceland', 'Malta', 'Albania', 'Armenia', 'Kazakhstan', 'Jordan', 'Qatar', 'Tunisia']) ALIASES[c.toLowerCase()] = [c];
 
 const REGIONS = {
   'north america': ['united states', 'canada', 'mexico'],
@@ -58,7 +59,8 @@ const word = (s, flags = 'iu') => new RegExp(`(?<![\\p{L}\\p{N}])${esc(s)}(?![\\
 
 /** Every country a location string could refer to. Empty when it names none we know. */
 export function countriesIn(text) {
-  let rest = String(text || '');
+  // The US Virgin Islands and similar appear in long lists of non-US places.
+  let rest = String(text || '').replace(/(Virgin Islands|Minor Outlying Islands),? \(?U\.?S\.?\)?|U\.?S\.? Virgin Islands|United States Minor Outlying Islands|South Georgia/gi, ' Overseas ');
   const found = new Set();
   // Longest names first and removed once seen, so "New Mexico" is not also Mexico.
   const names = Object.entries(ALIASES).flatMap(([c, all]) => all.map(n => [n, [c]]))

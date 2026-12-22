@@ -19,7 +19,7 @@ Run `npm run scrape`. It reads the job boards and drops anything that misses the
 | 40-69 | Misses something the posting calls required |
 | 0-39 | Different field or level |
 
-4. Score low if a required licence, degree, language, clearance or number of years is missing, or if the company is in an industry the output says never to apply to. Check anything on the "Check:" line.
+4. Score low if a required licence, degree, language, clearance or number of years is missing, or if the company is in an industry the output says never to apply to. Check anything on the "Check:" line, and follow every "Rule:" line.
 5. The score is about fit. Never describe it as the chance of being hired.
 6. Save the scores to a file outside the repository and run `npm run screen -- --save <file>`:
 
@@ -45,4 +45,4 @@ Show the person the ready jobs with company, role, pay and fit, and link the scr
 
 ## 6. Manual list
 
-Show `data/manual-list.md`. When the person has applied to one, run `npm run jobs -- --applied <id>`, or `--skip <id>` if they do not want it. Never add an entry under `answers` in `config/search.yml` unless the person gave that answer.
+Run `npm run check` first, which removes closed jobs, then show `data/manual-list.md`. Say which ones could not be confirmed as open. Never give the person a link that has not been checked without saying so. When the person has applied to one, run `npm run jobs -- --applied <id>`, or `--skip <id>` if they do not want it. Never add an entry under `answers` in `config/search.yml` unless the person gave that answer.

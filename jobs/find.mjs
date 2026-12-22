@@ -9,7 +9,7 @@
 import { existsSync, readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { fromRoot, loadSettings } from './lib/config.mjs';
-import { companyKey, humanStep, pickResume, rank, rejectReason, titleWanted } from './lib/filters.mjs';
+import { companyKey, holdReason, humanStep, pickResume, rank, rejectReason, titleWanted } from './lib/filters.mjs';
 import { ATS, JOB_BOARDS, getJson, pool } from './lib/sources.mjs';
 import { loadJobs, saveJobs, writeFileSafe } from './lib/store.mjs';
 
@@ -41,9 +41,21 @@ export function mergeJobs(jobs, found, settings, now = Date.now()) {
     const why = rejectReason(job, settings, now);
     if (why) { drop(job, why); delete jobs[job.id]; continue; }
     job.rank = rank(job, settings, now);
-    job.resume = pickResume(job.role, settings);
+    job.resume = pickResume(job.role, settings, job.description);
     job.human = humanStep(job.description);
     kept.push(job);
+  }
+  // A job first seen on a job board can turn up on the company's own board, where
+  // the form can be filled in. Move its score over to the better listing.
+  for (const job of kept.filter(j => j.formUrl && !jobs[j.id])) {
+    const old = Object.values(jobs).find(o => !o.formUrl && ['new', 'manual'].includes(o.status) && !o.maybeSent
+      && companyKey(o.company) === companyKey(job.company) && o.role.trim().toLowerCase() === job.role.trim().toLowerCase());
+    if (!old) continue;
+    delete jobs[old.id];
+    if (old.status === 'new') continue;
+    const { fit, fitReason, resume, letterPdf, letterTxt } = old;
+    jobs[job.id] = { ...job, fit, fitReason, resume, letterPdf, letterTxt, status: holdReason(job, settings) ? 'manual' : 'strong', reason: holdReason(job, settings) || undefined, openState: 'open', checkedAt: new Date(now).toISOString(), found: old.found };
+    kept.splice(kept.indexOf(job), 1);
   }
   // A few strong jobs per company, counting the ones already on file. Skipped
   // and weak ones do not use up a place.
@@ -63,7 +75,7 @@ export function mergeJobs(jobs, found, settings, now = Date.now()) {
     }
     count[c] = (count[c] || 0) + 1;
     if (!jobs[job.id]) added.push(job);
-    jobs[job.id] = { ...job, status: 'new', found: jobs[job.id]?.found || new Date(now).toISOString() };
+    jobs[job.id] = { ...job, status: 'new', ...(job.board && { openState: 'open', checkedAt: new Date(now).toISOString() }), found: jobs[job.id]?.found || new Date(now).toISOString() };
   }
   return { added, dropped };
 }

@@ -1,3 +1,4 @@
+import { createHash } from 'crypto';
 import { yearly, periodOf } from './salary.mjs';
 
 const ENTITIES = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', ndash: '–', mdash: '—', rsquo: '’', lsquo: '‘', ldquo: '“', rdquo: '”', bull: '•', hellip: '…', pound: '£', euro: '€' };
@@ -59,7 +60,9 @@ export const ATS = {
 };
 
 const slugify = s => String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60);
-const listing = (site, j) => ({ ...j, ats: site, formUrl: null, id: `${site}-${slugify(j.key || j.url)}` });
+// Web addresses are too long for a file name, and cutting them short makes different jobs look the same.
+const jobKey = k => (/^https?:/.test(k) ? `${slugify(new URL(k).pathname.split('/').filter(Boolean).pop()).slice(0, 40)}-${createHash('sha256').update(k).digest('hex').slice(0, 8)}` : slugify(k));
+const listing = (site, j) => ({ ...j, company: htmlToText(j.company), ats: site, formUrl: null, id: `${site}-${jobKey(String(j.key || j.url))}` });
 
 // Job boards only link out to a company's own form, so these always end on the manual list.
 export const JOB_BOARDS = {

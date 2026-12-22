@@ -1,3 +1,4 @@
+import { has } from './filters.mjs';
 import { countriesIn, countryKey } from './places.mjs';
 
 /*
@@ -90,7 +91,8 @@ const DETAILS = [
   [/^(your )?linked ?in( profile| url| profile url| link)?$/i, 'linkedin'], [/^(your )?github( profile| url| profile url| link)?$/i, 'github'],
   [/^(your )?(personal )?(website|portfolio)( url| link)?( ?(\/|or) ?(website|portfolio))?( url)?$/i, 'website'],
   [/^(your )?(current )?(location|city)( \(city\))?$|^where are you (currently )?(based|located)\??$/i, 'location'],
-  [/^current (company|employer)( name)?$/i, 'company'],
+  [/^(your )?current( ?(\/|or) ?most recent)? (company|employer)( name)?$/i, 'company'], [/^(your )?current( ?(\/|or) ?most recent)? (job )?(title|role)$/i, 'title'],
+  [/^country( of residence)?$/i, 'country'],
 ];
 const NAMES = {
   first_name: 'firstName', last_name: 'lastName', email: 'email', phone: 'phone', name: 'fullName', location: 'location', org: 'company',
@@ -99,16 +101,19 @@ const NAMES = {
 };
 
 /** Finds the person's answer to a question. Returns { value } or { problem }, or {} if there is none. */
-export function answerFor(field, me, settings) {
+export function answerFor(field, me, settings, { role = '', salary = null } = {}) {
   const label = tidy(field.label);
-  const matches = settings.answers.filter(a => same(label).includes(same(a.asks)));
+  if (settings.holdIfAsked.some(q => has(label, q))) return { hold: true, problem: 'you asked to answer this yourself' };
+  const matches = settings.answers.filter(a => has(label, a.asks) && (!a.titles.length || a.titles.some(t => has(role, t))));
   if (matches.length) {
     const values = [...new Set(matches.map(m => same(m.answer)))];
     // "Can you work here without sponsorship?" can match two answers that point opposite ways.
     if (values.length > 1) return { problem: 'your saved answers disagree' };
     const asked = countriesIn(label), mine = settings.location.countries.map(countryKey);
     if (mine.length && asked.size && ![...asked].some(c => mine.includes(c))) return { problem: 'it asks about another country' };
-    return { value: matches[0].answer };
+    const a = matches[0], ask = Number(a.answer.replace(/[$,\s]/g, ''));
+    if (matches.some(m => m.cap) && salary && salary.currency === settings.salary.currency && ask > salary.max) return { value: String(salary.max) };
+    return { value: a.answer };
   }
   if (field.kind === 'choice' || field.kind === 'select') return {};
   const key = NAMES[String(field.name).toLowerCase()] || NAMES[String(field.id).toLowerCase()] || DETAILS.find(([re]) => re.test(label))?.[1];
@@ -164,7 +169,7 @@ async function fillField(page, field, answer) {
 }
 
 /** Fills the form. Returns the reasons a person is needed, which is empty when it is ready to send. */
-export async function fillForm(page, { me, settings, resume, letterPdf, letterText }) {
+export async function fillForm(page, { me, settings, job, resume, letterPdf, letterText }) {
   const done = new Set(), problems = new Map();
   let resumeIn = false, letterIn = false;
   // Answers can reveal more questions, so read the form again until nothing new appears.
@@ -172,6 +177,7 @@ export async function fillForm(page, { me, settings, resume, letterPdf, letterTe
     let acted = false;
     for (const f of await page.evaluate(readFields)) {
       if (done.has(f.key)) continue;
+      if (/leave (this )?(field )?(blank|empty)/i.test(f.label)) { done.add(f.key); continue; } // a trap for bots, as the label says
       const about = `${f.label} ${f.name} ${f.id}`;
       const isLetter = /cover[\s_-]?letter/i.test(about);
       let ok = false;
@@ -188,8 +194,8 @@ export async function fillForm(page, { me, settings, resume, letterPdf, letterTe
           await page.locator(at(f.key)).fill(letterText);
           ok = letterIn = true;
         } else {
-          const answer = answerFor(f, me, settings);
-          if (answer.problem) { if (f.required) problems.set(f.key, `"${tidy(f.label).slice(0, 90)}" (${answer.problem})`); continue; }
+          const answer = answerFor(f, me, settings, job);
+          if (answer.problem) { if (f.required || answer.hold) problems.set(f.key, `"${tidy(f.label).slice(0, 90)}" (${answer.problem})`); continue; }
           if (answer.value == null) continue;
           ok = await fillField(page, f, answer);
         }
@@ -201,7 +207,7 @@ export async function fillForm(page, { me, settings, resume, letterPdf, letterTe
   }
   const reasons = [];
   if (!resumeIn) reasons.push('no place found to attach the resume');
-  const open = (await page.evaluate(readFields)).filter(f => f.required && !done.has(f.key) && (!f.filled || problems.has(f.key)));
+  const open = (await page.evaluate(readFields)).filter(f => !done.has(f.key) && (problems.has(f.key) || (f.required && !f.filled)));
   if (open.length) reasons.push(`needs your answer: ${open.map(f => problems.get(f.key) || `"${tidy(f.label || f.name).slice(0, 90)}"`).join(', ')}`);
   return { reasons, letterIn };
 }

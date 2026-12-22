@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { normalizeSettings } from '../lib/config.mjs';
-import { humanStep, pickResume, rejectReason, workKind } from '../lib/filters.mjs';
+import { holdReason, humanStep, pickResume, rank, rejectReason, workKind, yearsRequired } from '../lib/filters.mjs';
 import { countriesIn } from '../lib/places.mjs';
 import { salaryFromText } from '../lib/salary.mjs';
 import { brief } from '../lib/brief.mjs';
@@ -44,6 +44,7 @@ test('countries are not confused with other words', () => {
   assert.deepEqual([...countriesIn('Join us, work with us')], []);
   assert.deepEqual([...countriesIn('New Mexico')], ['united states']);
   assert.deepEqual([...countriesIn('Toronto, Canada')], ['canada']);
+  assert.deepEqual([...countriesIn('Brazil; Virgin Islands, U.S.')], ['brazil']);
 });
 
 test('salary text', () => {
@@ -74,6 +75,26 @@ test('never apply', () => {
   assert.match(why({ company: 'B', employmentType: 'Contract' }, s), /contract/);
 });
 
+test('hybrid distance and days, companies to avoid or handle yourself, pensions', () => {
+  const s = settings({ location: { accept: ['remote', 'hybrid'], countries: ['United States'], cities: ['Denver'], check_places: ['front range'], max_office_days: 2 },
+    never_apply: { companies: ['Northwind Clinic Software'] }, apply_myself: { companies: ['Contoso'] }, pension_employers: ['university'] });
+  const hybrid = d => why({ location: 'Denver, CO (Hybrid)', description: d }, s);
+  assert.equal(hybrid('Two days per week in the office.'), null);
+  assert.match(hybrid('On-site 3 days a week.'), /office days/);
+  assert.match(hybrid('2-3 days per week in our office'), /office days/);
+  assert.match(why({ company: 'Northwind Clinic Software, LLC' }, s), /company/);
+  const vague = job({ location: 'Front Range (Hybrid)' });
+  assert.equal(rejectReason(vague, s), null);
+  assert.match(holdReason(vague, s), /office/);
+  const cgi = { ...job({ id: 'c', company: 'Contoso Federal', formUrl: 'https://jobs.lever.co/c' }), status: 'new' };
+  applyScores({ c: cgi }, [{ id: 'c', fit: 90, reason: 'r' }], s);
+  assert.deepEqual([cgi.status, cgi.reason], ['manual', 'you want to apply to this company yourself']);
+  const low = job({ company: 'Example State University', description: 'Salary: $60,000 - $70,000' });
+  assert.equal(rejectReason(low, s), null);
+  assert.equal(low.pension, true);
+  assert.match(why({ description: 'Salary: $60,000 - $70,000' }, s), /below/);
+});
+
 test('settings mistakes are reported', () => {
   assert.throws(() => settings({ location: { accept: ['remot'] } }), /accept/);
   assert.throws(() => settings({ titles: { want: ['REPLACE ME'] } }), /titles.want/);
@@ -100,6 +121,12 @@ test('reading each site', () => {
   assert.equal(JOB_BOARDS.remoteok.parse([{ legal: 'x' }, { id: 1, position: 'T', company: 'C', url: 'https://remoteok.com/1' }]).length, 1);
 });
 
+test('job board jobs with long addresses keep separate ids', () => {
+  const base = 'https://himalayas.app/companies/a-very-long-company-name-that-goes-on-and-on/jobs/';
+  const ids = JOB_BOARDS.himalayas.parse({ jobs: ['one', 'two'].map(x => ({ guid: base + x, title: 'T', companyName: 'C' })) }).map(j => j.id);
+  assert.notEqual(ids[0], ids[1]);
+});
+
 test('merging keeps one job per company and never revives old ones', () => {
   const s = settings({ salary: {} });
   const jobs = { old: { ...job({ id: 'old', company: 'Done Co' }), status: 'submitted' } };
@@ -108,6 +135,12 @@ test('merging keeps one job per company and never revives old ones', () => {
   const { added } = mergeJobs(jobs, [board, own, job({ id: 'old', company: 'Done Co' }), job({ id: 'n', company: 'Done Co' }), job({ id: 'bad', company: 'Z', url: 'javascript:alert(1)' })], s);
   assert.deepEqual(added.map(j => j.id), ['a']);
   assert.equal(jobs.old.status, 'submitted');
+});
+
+test('a scored job moves to the company\'s own board when it is found there', () => {
+  const jobs = { b: { ...job({ id: 'b' }), status: 'manual', fit: 80, resume: 'r.pdf' } };
+  mergeJobs(jobs, [job({ id: 'a', formUrl: 'https://jobs.lever.co/a' })], settings());
+  assert.deepEqual(Object.values(jobs).map(j => [j.id, j.status, j.fit, j.resume]), [['a', 'strong', 80, 'r.pdf']]);
 });
 
 test('fit scores route jobs, and one mistake saves nothing', () => {
@@ -124,8 +157,21 @@ test('fit scores route jobs, and one mistake saves nothing', () => {
   assert.equal(pickResume('Other', s), null);
 });
 
+test('years, pay goal and resume by posting text', () => {
+  assert.equal(yearsRequired('10+ years of experience, or 5 years of experience with a degree'), 5);
+  assert.equal(yearsRequired('Founded 12 years ago.'), 0);
+  assert.match(why({ description: 'Requires 10+ years of experience' }, settings({ screening: { max_years_required: 9 } })), /experience/);
+  const s = settings({ salary: { minimum: 100000, goal: 200000 }, resumes: [{ file: 'a' , use_for: ['support'] }, { file: 'b', use_if_posting_mentions: ['clearance'] }] });
+  const paid = max => rank(job({ salary: { min: 1, max, currency: 'USD' } }), s);
+  assert.ok(paid(190000) > paid(120000));
+  assert.equal(pickResume('Support Manager', s, 'Secret clearance required'), 'b');
+  assert.equal(pickResume('Support Manager', s, ''), 'a');
+  assert.equal(why({ role: 'Research & Insights Analyst' }, settings({ titles: { want: ['research and insights'] } })), null);
+});
+
 test('brief keeps requirements and drops benefits', () => {
-  const t = brief(`About us\n${'We are great. '.repeat(80)}\nRequirements\n- Five years of support\nBenefits\n- Dental.`);
+  const t = brief(`About us\n${'We are great. '.repeat(80)}\nRequirements\n- Five years of support\nAbout Acme\n${'We ship boxes worldwide. '.repeat(60)}\nYou should have\n- Zendesk and ticketing skills\nBenefits\n- Dental.`);
+  assert.match(t, /Zendesk/);
   assert.match(t, /Five years/);
-  assert.doesNotMatch(t, /Dental|great/);
+  assert.doesNotMatch(t, /Dental|great|boxes/);
 });

@@ -50,13 +50,15 @@ export function findJob(jobs, id) {
 const cell = v => String(v ?? '').replace(/[|\r\n]+/g, ' ').replace(/[[\]<>]/g, '').trim();
 
 export function manualList(jobs) {
-  const rows = Object.values(jobs).filter(j => j.status === 'manual').sort(byRank);
+  const all = Object.values(jobs).filter(j => j.status === 'manual').sort(byRank);
+  const rows = [...all.filter(j => !j.pension), ...all.filter(j => j.pension)];
   const lines = ['# Jobs to apply to yourself', '',
     rows.length ? `${rows.length} waiting, best fit first.` : 'Nothing is waiting for you.', ''];
   if (rows.length) {
-    lines.push('| Fit | Company | Role | Pay | Location | Why it needs you | Resume | Id |', '|---|---|---|---|---|---|---|---|');
+    lines.push('| Fit | Company | Role | Still open | Pay | Location | Why it needs you | Resume | Id |', '|---|---|---|---|---|---|---|---|---|');
     for (const j of rows) {
-      lines.push(`| ${j.fit ?? ''} | ${cell(j.company)} | [${cell(j.role)}](${encodeURI(decodeURISafe(j.url)).replace(/\)/g, '%29')}) | ${cell(j.pay)} | ${cell(j.location)} | ${cell(j.reason)} | ${cell(j.resume)} | ${j.id} |`);
+      if (j.pension && !rows[rows.indexOf(j) - 1]?.pension) lines.push('', '## Pay under your minimum, but may offer a pension', '', ...lines.slice(4, 6));
+      lines.push(`| ${j.fit ?? ''} | ${cell(j.company)} | [${cell(j.role)}](${encodeURI(decodeURISafe(j.url)).replace(/\)/g, '%29')}) | ${j.checkedAt ? `${j.openState}, ${j.checkedAt.slice(0, 10)}` : 'not checked'} | ${cell(j.pay)} | ${cell(j.location)} | ${cell(j.reason)} | ${cell(j.resume)} | ${j.id} |`);
     }
     lines.push('', 'After you apply, run `npm run jobs -- --applied <id>`. To drop one, run `npm run jobs -- --skip <id>`.');
   }

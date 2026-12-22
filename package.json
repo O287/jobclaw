@@ -15,6 +15,7 @@
     "letter": "node jobs/letter.mjs",
     "apply": "node jobs/apply.mjs",
     "blitz": "node jobs/apply.mjs",
+    "check": "node jobs/check.mjs",
     "jobs": "node jobs/list.mjs",
     "test:jobs": "node --test jobs/test/*.test.mjs",
     "sync-check": "node cv-sync-check.mjs"

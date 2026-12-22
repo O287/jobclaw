@@ -11,8 +11,9 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { chromium } from 'playwright';
 import { fromRoot, loadProfile, loadSettings } from './lib/config.mjs';
-import { companyKey, rejectReason } from './lib/filters.mjs';
+import { companyKey, holdReason, rejectReason } from './lib/filters.mjs';
 import { blocker, fillForm, isClosed, isConfirmed, submitButton } from './lib/form.mjs';
+import { boardState } from './lib/open.mjs';
 import { byRank, findJob, loadJobs, saveJobs } from './lib/store.mjs';
 
 const HOSTS = /(^|\.)(greenhouse\.io|ashbyhq\.com|lever\.co)$/;
@@ -22,8 +23,12 @@ const onKnownSite = url => { try { const u = new URL(url); return u.protocol ===
  * Handles one job. beforeSend is called right before the Submit button is
  * pressed, so that a crash can never lead to sending the same one twice.
  */
-export async function applyTo(page, job, { me, settings, submit, beforeSend = () => {}, allowed = onKnownSite, wait = 20000 }) {
+export async function applyTo(page, job, { me, settings, submit, beforeSend = () => {}, allowed = onKnownSite, wait = 20000, stateOf = boardState }) {
   if (!allowed(job.formUrl)) return { status: 'manual', reason: 'the form is on a site this tool does not handle' };
+  // Checked here, right before applying, because a job can close at any time.
+  const state = await stateOf(job);
+  if (state === 'closed') return { status: 'closed', reason: 'no longer listed' };
+  if (state !== 'open') return { status: 'manual', reason: 'could not confirm that the job is still open' };
   const res = await page.goto(job.formUrl, { waitUntil: 'domcontentloaded', timeout: 45000 });
   await page.locator('input[type="file"], input[type="email"]').first().waitFor({ state: 'attached', timeout: 15000 }).catch(() => {});
   if (!allowed(page.url())) return { status: 'manual', reason: 'the form is on a site this tool does not handle' };
@@ -41,7 +46,7 @@ export async function applyTo(page, job, { me, settings, submit, beforeSend = ()
   if (stop) return { status: 'manual', reason: stop };
 
   const { reasons, letterIn } = await fillForm(page, {
-    me, settings, resume: fromRoot(job.resume),
+    me, settings, job, resume: fromRoot(job.resume),
     letterPdf: job.letterPdf && fromRoot(job.letterPdf),
     letterText: job.letterTxt ? readFileSync(fromRoot(job.letterTxt), 'utf8') : '',
   });
@@ -101,6 +106,7 @@ async function main() {
     // The settings may have changed since this job was found.
     const why = rejectReason({ ...j, notes: [] }, { ...settings, screening: { ...settings.screening, maxAgeDays: 0 } });
     if (why) Object.assign(j, { status: 'skipped', reason: `your settings now rule it out (${why})` });
+    else if (holdReason(j, settings)) Object.assign(j, { status: 'manual', reason: holdReason(j, settings) });
     else if (sent.has(`${companyKey(j.company)}/${j.role.toLowerCase()}`)) Object.assign(j, { status: 'manual', reason: 'you already applied to this title at this company' });
     else if (!j.resume || !existsSync(fromRoot(j.resume))) console.log(`Waiting: ${j.role} at ${j.company} has no resume file (${j.resume || 'none chosen'})`);
     else if (settings.applying.requireLetter && !(j.letterPdf && existsSync(fromRoot(j.letterPdf)))) console.log(`Waiting: ${j.role} at ${j.company} has no cover letter yet`);
